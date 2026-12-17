@@ -1,0 +1,232 @@
+:root {
+  --extra: #f2f2f2;
+  --accent: #000000;
+  --accent-text: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #000000;
+  font-size: 14px;
+}
+
+main {
+  padding: 20px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: var(--extra);
+  border-bottom: 1px solid #000000;
+}
+
+.header h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: normal;
+}
+
+.logo {
+  height: 40px;
+}
+
+.user-name {
+  font-weight: bold;
+}
+
+button {
+  padding: 8px 14px;
+  border: 1px solid #000000;
+  background: #ffffff;
+  color: #000000;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button.accent {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+input,
+select,
+textarea {
+  padding: 7px;
+  border: 1px solid #000000;
+  background: #ffffff;
+  font-size: 14px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #000000;
+}
+
+input[readonly] {
+  background: var(--extra);
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.login-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: var(--extra);
+}
+
+.login-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 340px;
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #000000;
+  text-align: center;
+}
+
+.login-box h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.login-logo {
+  height: 100px;
+  object-fit: contain;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 10px;
+  background: var(--extra);
+}
+
+.toolbar input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.card {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid #000000;
+  background: #ffffff;
+}
+
+/* порядок важен: card-empty должен быть ниже card-discount */
+.card-discount {
+  background: #ffdead;
+}
+
+.card-empty {
+  background: #add8e6;
+}
+
+.card-photo {
+  width: 300px;
+  height: 200px;
+  object-fit: cover;
+  border: 1px solid #000000;
+}
+
+.card-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.card-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 130px;
+}
+
+.discount-box {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #000000;
+  font-size: 18px;
+  text-align: center;
+}
+
+.old-price {
+  color: red;
+  text-decoration: line-through;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+}
+
+.form-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.form-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.dialog {
+  width: 380px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #000000;
+}
+
+.dialog h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.dialog p {
+  margin: 0 0 16px;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
