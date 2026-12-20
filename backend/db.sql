@@ -94,7 +94,7 @@ CREATE TABLE order_items (
 INSERT INTO roles (id, name) VALUES (1, 'Администратор'), (2, 'Менеджер'), (3, 'Клиент');
 
 INSERT INTO users (login, password, full_name, role_id) VALUES
-('admin', 'admin123', 'Соколов Андрей Петрович', 1),
+('admin', 'admin123', 'Коваленко Павел Дмитриевич', 1),
 ('manager', 'manager123', 'Белова Ирина Сергеевна', 2),
 ('client', 'client123', 'Орлов Дмитрий Алексеевич', 3);
 

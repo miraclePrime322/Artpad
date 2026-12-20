@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import Logo from "./Logo";
 import LoginPage from "./pages/LoginPage";
 import ProductsPage from "./pages/ProductsPage";
+import ProductDetail from "./pages/ProductDetail";
 import ProductForm from "./pages/ProductForm";
 import OrdersPage from "./pages/OrdersPage";
-import OrderForm from "./pages/OrderForm";
 import "./App.css";
 
 function App() {
@@ -12,10 +13,10 @@ function App() {
   const [item, setItem] = useState(null);
 
   let title = "Вход";
-  if (page === "products") title = "Список товаров";
-  if (page === "orders") title = "Заказы";
+  if (page === "products") title = "Каталог ковриков";
+  if (page === "product") title = "Карточка товара";
   if (page === "productForm") title = item ? "Редактирование товара" : "Добавление товара";
-  if (page === "orderForm") title = item ? "Редактирование заказа" : "Добавление заказа";
+  if (page === "orders") title = "Заказы";
 
   useEffect(() => {
     document.title = "АртПад — " + title;
@@ -40,48 +41,72 @@ function App() {
   const canSeeOrders = user.role === "Администратор" || user.role === "Менеджер";
 
   return (
-    <div>
+    <div className="app">
       <header className="header">
-        <img src="/logo.png" className="logo" alt="Логотип" />
-        <h1>{title}</h1>
-        {page === "products" && canSeeOrders && (
-          <button onClick={() => openPage("orders")}>Заказы</button>
-        )}
-        {page === "orders" && (
-          <button onClick={() => openPage("products")}>Назад к товарам</button>
-        )}
-        <span className="user-name">{user.fullName}</span>
-        <button
-          onClick={() => {
-            setUser(null);
-            setPage("login");
-          }}
-        >
-          Выход
-        </button>
+        <div className="header-inner">
+          <div className="brand" onClick={() => openPage("products")}>
+            <Logo size={34} />
+            <span className="brand-name">АРТПАД</span>
+          </div>
+          <nav className="nav">
+            <button
+              className={page === "products" || page === "product" ? "active" : ""}
+              onClick={() => openPage("products")}
+            >
+              Каталог
+            </button>
+            {canSeeOrders && (
+              <button
+                className={page === "orders" ? "active" : ""}
+                onClick={() => openPage("orders")}
+              >
+                Заказы
+              </button>
+            )}
+          </nav>
+          <div className="user-box">
+            <span className="avatar">{user.fullName[0]}</span>
+            <span className="user-info">
+              <span className="user-name">{user.fullName}</span>
+              <span className="user-role">{user.role}</span>
+            </span>
+            <button
+              onClick={() => {
+                setUser(null);
+                setPage("login");
+              }}
+            >
+              Выйти
+            </button>
+          </div>
+        </div>
       </header>
-      <main>
+
+      <main className="container">
         {page === "products" && (
           <ProductsPage
             user={user}
+            onOpen={(product) => openPage("product", product)}
             onAdd={() => openPage("productForm")}
             onEdit={(product) => openPage("productForm", product)}
+          />
+        )}
+        {page === "product" && (
+          <ProductDetail
+            user={user}
+            product={item}
+            onBack={() => openPage("products")}
+            onEdit={(product) => openPage("productForm", product)}
+            onDeleted={() => openPage("products")}
           />
         )}
         {page === "productForm" && (
           <ProductForm product={item} onBack={() => openPage("products")} />
         )}
-        {page === "orders" && (
-          <OrdersPage
-            user={user}
-            onAdd={() => openPage("orderForm")}
-            onEdit={(order) => openPage("orderForm", order)}
-          />
-        )}
-        {page === "orderForm" && (
-          <OrderForm order={item} onBack={() => openPage("orders")} />
-        )}
+        {page === "orders" && <OrdersPage user={user} />}
       </main>
+
+      <footer className="footer">© ООО «АртПад» — дизайнерские коврики для мыши</footer>
     </div>
   );
 }

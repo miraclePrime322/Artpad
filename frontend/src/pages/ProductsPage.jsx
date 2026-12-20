@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useDialog } from "../Dialog";
+import CheckoutModal from "./CheckoutModal";
 
-function ProductsPage({ user, onAdd, onEdit }) {
+function ProductsPage({ user, onOpen, onAdd, onEdit }) {
   const dialog = useDialog();
   const [products, setProducts] = useState([]);
   const [lookups, setLookups] = useState(null);
@@ -10,6 +11,7 @@ function ProductsPage({ user, onAdd, onEdit }) {
   const [supplierId, setSupplierId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [sortMode, setSortMode] = useState("");
+  const [checkoutProduct, setCheckoutProduct] = useState(null);
 
   const isAdmin = user.role === "Администратор";
   const hasTools = isAdmin || user.role === "Менеджер";
@@ -68,12 +70,36 @@ function ProductsPage({ user, onAdd, onEdit }) {
     });
   }
 
+  const inStock = products.filter((product) => product.stock > 0).length;
+
   return (
     <div>
+      <section className="hero">
+        <div>
+          <span className="eyebrow">ООО «АртПад» · коврики для компьютерной мыши</span>
+          <h1>Каталог ковриков</h1>
+          <p>
+            {hasTools
+              ? "Ищите, фильтруйте и сортируйте товары. Нажмите на карточку, чтобы открыть подробности."
+              : "Нажмите на карточку, чтобы открыть подробности."}
+          </p>
+        </div>
+        <div className="hero-stats">
+          <div className="stat-pill">
+            <span>Всего товаров</span>
+            <b>{products.length}</b>
+          </div>
+          <div className="stat-pill">
+            <span>В наличии</span>
+            <b>{inStock}</b>
+          </div>
+        </div>
+      </section>
+
       {hasTools && lookups && (
         <div className="toolbar">
           <input
-            placeholder="Поиск"
+            placeholder="Поиск по названию, описанию, производителю..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -99,59 +125,106 @@ function ProductsPage({ user, onAdd, onEdit }) {
             <option value="stock:desc">Количество (по убыванию)</option>
           </select>
           {isAdmin && (
-            <button className="accent" onClick={onAdd}>Добавить товар</button>
+            <button className="accent" onClick={onAdd}>+ Добавить товар</button>
           )}
         </div>
       )}
 
-      {shown.length === 0 && <p>Товары не найдены.</p>}
+      {shown.length === 0 && <p className="empty">Товары не найдены.</p>}
 
-      {shown.map((product) => {
-        let cardClass = "card";
-        if (product.discount > 20) cardClass += " card-discount";
-        if (product.stock === 0) cardClass += " card-empty";
-        const finalPrice = product.price * (1 - product.discount / 100);
+      <div className="grid">
+        {shown.map((product) => {
+          let cardClass = "card";
+          if (product.discount > 20) cardClass += " card-discount";
+          if (product.stock === 0) cardClass += " card-empty";
+          const finalPrice = product.price * (1 - product.discount / 100);
 
-        return (
-          <div
-            key={product.id}
-            className={cardClass}
-            onClick={() => isAdmin && onEdit(product)}
-          >
-            <img
-              src={product.photo ? "/" + product.photo : "/picture.png"}
-              className="card-photo"
-              alt="Фото"
-            />
-            <div className="card-info">
-              <b>{product.category} | {product.name}</b>
-              <div>Описание: {product.description}</div>
-              <div>Производитель: {product.manufacturer}</div>
-              <div>Поставщик: {product.supplier}</div>
-              <div>Размер: {product.size} мм, {product.surface}, толщина {product.thickness} мм</div>
-              <div>
-                Цена:{" "}
-                {product.discount > 0 ? (
-                  <>
-                    <span className="old-price">{product.price.toFixed(2)}</span>{" "}
-                    <span>{finalPrice.toFixed(2)} ₽</span>
-                  </>
-                ) : (
-                  <span>{product.price.toFixed(2)} ₽</span>
+          return (
+            <div key={product.id} className={cardClass} onClick={() => onOpen(product)}>
+              <div className="card-photo-wrap">
+                <img
+                  src={product.photo ? "/" + product.photo : "/picture.png"}
+                  className="card-photo"
+                  alt={product.name}
+                />
+                <span className="card-cat">{product.category}</span>
+                {product.discount > 0 && (
+                  <span className="card-discount-tag">−{product.discount}%</span>
                 )}
               </div>
-              <div>Единица измерения: {product.unit}</div>
-              <div>Количество на складе: {product.stock}</div>
+              <div className="card-body">
+                <div className="card-name">{product.name}</div>
+                <div className="card-desc">{product.description}</div>
+                <div className="card-specs">
+                  {product.size} мм · {product.surface} · {product.thickness} мм
+                </div>
+                <div className="card-price">
+                  {product.discount > 0 ? (
+                    <>
+                      <span className="price-old">{product.price.toFixed(2)} ₽</span>
+                      <span className="price-new">{finalPrice.toFixed(2)} ₽</span>
+                    </>
+                  ) : (
+                    <span className="price-new">{product.price.toFixed(2)} ₽</span>
+                  )}
+                </div>
+                <div className="card-stock">
+                  {product.stock === 0
+                    ? "Нет в наличии"
+                    : `В наличии: ${product.stock} ${product.unit}`}
+                </div>
+                <div className="card-actions">
+                  {product.stock > 0 && (
+                    <button
+                      className="accent"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setCheckoutProduct(product);
+                      }}
+                    >
+                      Купить
+                    </button>
+                  )}
+                  <button
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onOpen(product);
+                    }}
+                  >
+                    Подробнее
+                  </button>
+                  {isAdmin && (
+                    <>
+                      <button
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onEdit(product);
+                        }}
+                      >
+                        Изменить
+                      </button>
+                      <button className="danger" onClick={(event) => handleDelete(event, product)}>
+                        Удалить
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
-            <div className="card-side">
-              <div className="discount-box">{product.discount} %</div>
-              {isAdmin && (
-                <button onClick={(event) => handleDelete(event, product)}>Удалить</button>
-              )}
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+
+      {checkoutProduct && (
+        <CheckoutModal
+          product={checkoutProduct}
+          onClose={() => setCheckoutProduct(null)}
+          onDone={() => {
+            setCheckoutProduct(null);
+            loadData();
+          }}
+        />
+      )}
     </div>
   );
 }

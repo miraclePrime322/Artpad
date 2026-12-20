@@ -28,6 +28,14 @@ pub struct OrderInput {
     issue_date: Option<String>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckoutInput {
+    product_id: i64,
+    quantity: i64,
+    pickup_point_id: i64,
+}
+
 fn check(conn: &Connection, input: &OrderInput, id: i64) -> Result<(), String> {
     if input.article.trim().is_empty() {
         return Err("Не заполнен артикул заказа. Введите артикул, например ORD-0004.".to_string());
@@ -135,4 +143,84 @@ pub async fn remove(Path(id): Path<i64>) -> Result<StatusCode, (StatusCode, Stri
     conn.execute("DELETE FROM orders WHERE id = ?1", [id])
         .map_err(|e| db::err(e.to_string()))?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+// Оформление заказа клиентом: создаём заказ «Новый», позицию и уменьшаем остаток на складе.
+pub async fn checkout(
+    Json(input): Json<CheckoutInput>,
+) -> Result<Json<String>, (StatusCode, String)> {
+    if input.quantity < 1 {
+        return Err(db::err("Количество должно быть не меньше 1.".to_string()));
+    }
+
+    let mut conn = db::open().map_err(db::err)?;
+    let product = conn.query_row(
+        "SELECT name, stock FROM products WHERE id = ?1",
+        [input.product_id],
+        |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+    );
+    let (name, stock) = match product {
+        Ok(value) => value,
+        Err(rusqlite::Error::QueryReturnedNoRows) => {
+            return Err(db::err(
+                "Товар не найден. Обновите каталог и попробуйте снова.".to_string(),
+            ))
+        }
+        Err(e) => return Err(db::err(e.to_string())),
+    };
+    if stock < input.quantity {
+        return Err(db::err(format!(
+            "На складе осталось {} шт. товара «{}». Уменьшите количество.",
+            stock, name
+        )));
+    }
+
+    let status_id: i64 = conn
+        .query_row(
+            "SELECT id FROM order_statuses WHERE name = 'Новый'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|e| db::err(e.to_string()))?;
+
+    let tx = conn.transaction().map_err(|e| db::err(e.to_string()))?;
+    let count: i64 = tx
+        .query_row("SELECT COUNT(*) FROM orders", [], |row| row.get::<_, i64>(0))
+        .map_err(|e| db::err(e.to_string()))?;
+    let mut number = count + 1;
+    let article = loop {
+        let candidate = format!("ORD-{:04}", number);
+        let exists: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM orders WHERE article = ?1",
+                [&candidate],
+                |row| row.get(0),
+            )
+            .map_err(|e| db::err(e.to_string()))?;
+        if exists == 0 {
+            break candidate;
+        }
+        number += 1;
+    };
+
+    tx.execute(
+        "INSERT INTO orders (article, status_id, pickup_point_id, order_date, issue_date)
+         VALUES (?1, ?2, ?3, date('now', 'localtime'), NULL)",
+        params![article, status_id, input.pickup_point_id],
+    )
+    .map_err(|e| db::err(e.to_string()))?;
+    let order_id = tx.last_insert_rowid();
+    tx.execute(
+        "INSERT INTO order_items (order_id, product_id, quantity) VALUES (?1, ?2, ?3)",
+        params![order_id, input.product_id, input.quantity],
+    )
+    .map_err(|e| db::err(e.to_string()))?;
+    tx.execute(
+        "UPDATE products SET stock = stock - ?1 WHERE id = ?2",
+        params![input.quantity, input.product_id],
+    )
+    .map_err(|e| db::err(e.to_string()))?;
+    tx.commit().map_err(|e| db::err(e.to_string()))?;
+
+    Ok(Json(article))
 }

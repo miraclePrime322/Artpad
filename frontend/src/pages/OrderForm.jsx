@@ -10,7 +10,7 @@ const emptyOrder = {
   issueDate: "",
 };
 
-function OrderForm({ order, onBack }) {
+function OrderForm({ order, onClose, onSaved }) {
   const dialog = useDialog();
   const [form, setForm] = useState(
     order ? { ...order, issueDate: order.issueDate || "" } : emptyOrder
@@ -43,57 +43,78 @@ function OrderForm({ order, onBack }) {
         await api("/api/orders", { method: "POST", body: JSON.stringify(input) });
       }
       await dialog.info("Заказ сохранён.");
-      onBack();
+      onSaved();
     } catch (error) {
       await dialog.error(error.message);
     }
   }
 
-  if (!lookups) return <p>Загрузка...</p>;
-
   return (
-    <form className="form" onSubmit={handleSubmit}>
-      <label>
-        Артикул
-        <input name="article" value={form.article} onChange={handleChange} required />
-      </label>
-      <label>
-        Статус заказа
-        <select name="statusId" value={form.statusId} onChange={handleChange} required>
-          <option value="">— выберите —</option>
-          {lookups.statuses.map((status) => (
-            <option key={status.id} value={status.id}>{status.name}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Адрес пункта выдачи
-        <select name="pickupPointId" value={form.pickupPointId} onChange={handleChange} required>
-          <option value="">— выберите —</option>
-          {lookups.pickupPoints.map((point) => (
-            <option key={point.id} value={point.id}>{point.name}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Дата заказа
-        <input
-          name="orderDate"
-          type="date"
-          value={form.orderDate}
-          onChange={handleChange}
-          required
-        />
-      </label>
-      <label>
-        Дата выдачи
-        <input name="issueDate" type="date" value={form.issueDate} onChange={handleChange} />
-      </label>
-      <div className="form-buttons">
-        <button type="button" onClick={onBack}>Назад</button>
-        <button type="submit" className="accent">Сохранить</button>
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={(event) => event.stopPropagation()}>
+        <div className="modal-head">
+          <div>
+            <span className="eyebrow">{order ? "Редактирование заказа" : "Новый заказ"}</span>
+            <h2>{order ? `Заказ ${order.article}` : "Оформление заказа"}</h2>
+          </div>
+          <button className="close" onClick={onClose}>×</button>
+        </div>
+
+        {!lookups ? (
+          <p>Загрузка...</p>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <label>
+              Артикул
+              <input name="article" value={form.article} onChange={handleChange} required />
+            </label>
+            <label>
+              Статус заказа
+              <select name="statusId" value={form.statusId} onChange={handleChange} required>
+                <option value="">— выберите —</option>
+                {lookups.statuses.map((status) => (
+                  <option key={status.id} value={status.id}>{status.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Адрес пункта выдачи
+              <select name="pickupPointId" value={form.pickupPointId} onChange={handleChange} required>
+                <option value="">— выберите —</option>
+                {lookups.pickupPoints.map((point) => (
+                  <option key={point.id} value={point.id}>{point.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="row">
+              <label>
+                Дата заказа
+                <input
+                  name="orderDate"
+                  type="date"
+                  value={form.orderDate}
+                  onChange={handleChange}
+                  required
+                />
+              </label>
+              <label>
+                Дата выдачи
+                <input
+                  name="issueDate"
+                  type="date"
+                  value={form.issueDate}
+                  onChange={handleChange}
+                />
+              </label>
+            </div>
+            <div className="modal-foot">
+              <button type="button" onClick={onClose}>Отмена</button>
+              <button type="submit" className="accent">Сохранить</button>
+            </div>
+          </form>
+        )}
       </div>
-    </form>
+    </div>
   );
 }
 
